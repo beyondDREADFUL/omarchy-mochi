@@ -64,10 +64,10 @@ Measured on one laptop (i7-1185G7, Hyprland 0.57, 60 Hz), in percent of one CPU 
 |---|---|---|
 | Pointer moving: plugin | 8.5% | 0.5% |
 | Pointer moving: added to Hyprland | 15.3% | 5.5% (±1.3) |
-| At rest: screen updates per second | 12.0 | 0.65 |
+| At rest: screen updates per second | 12.5 | 4.6 |
 | Memory of the helper process | 6.3 MB | 0.3 MB |
 
-The first two are medians of six interleaved rounds of 2 seconds against the same desktop without a face, the updates were counted over 150 seconds.
+The first two are medians of six interleaved rounds of 2 seconds against the same desktop without a face, the updates were counted over 80 seconds.
 
 Nothing is sent over the network and no pointer history is kept. How fond it is of you is stored in `~/.local/state/omarchy/mochi.json`.
 
