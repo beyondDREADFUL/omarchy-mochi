@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "id": "anugrahvibi.omiwink",
-  "name": "OmiWink",
-  "version": "1.2.0",
-  "author": "Anugrah Vibi",
-  "description": "A tiny Omarchy face that follows the cursor, blinks, and glances around.",
+  "id": "beyond.mochi",
+  "name": "Mochi",
+  "version": "2.0.0",
+  "author": "beyondDREADFUL, based on OmiWink by Anugrah Vibi",
+  "description": "A tiny face in the bar that watches your pointer. Pet it, feed it, or leave it alone and it falls asleep.",
   "kinds": [
     "bar-widget"
   ],
@@ -12,9 +12,77 @@
     "barWidget": "OmiWinkBarWidget.qml"
   },
   "barWidget": {
-    "displayName": "OmiWink",
-    "description": "A tiny pair of eyes that follows your cursor.",
+    "displayName": "Mochi",
+    "description": "A tiny face that watches your pointer and reacts to you.",
     "category": "Compositor",
-    "allowMultiple": false
+    "allowMultiple": false,
+    "defaults": {
+      "screen": "",
+      "personality": "normal",
+      "size": "normal",
+      "colorful": true,
+      "attentionSeconds": 3,
+      "sleepMinutes": 5,
+      "music": true
+    },
+    "schema": [
+      {
+        "key": "screen",
+        "type": "string",
+        "label": "Screen, by model or connector",
+        "defaultValue": "",
+        "description": "Comma separated, the first connected one gets the face, e.g. DP-5, HDMI-A-1. Empty means the first screen."
+      },
+      {
+        "key": "personality",
+        "type": "enum",
+        "label": "Personality",
+        "options": ["calm", "normal", "lively"],
+        "defaultValue": "normal",
+        "description": "How often it does something by itself."
+      },
+      {
+        "key": "size",
+        "type": "enum",
+        "label": "Size",
+        "options": ["small", "normal", "large"],
+        "defaultValue": "normal",
+        "description": "16, 18 or 21 pixels, less where the bar is too thin for it."
+      },
+      {
+        "key": "colorful",
+        "type": "boolean",
+        "label": "Colorful hearts and sparkles",
+        "defaultValue": true,
+        "description": "Uses the theme's accent and urgent colors, or pink and yellow if the theme has none. Off draws everything in the face's own color."
+      },
+      {
+        "key": "attentionSeconds",
+        "type": "integer",
+        "label": "Attention (seconds)",
+        "min": 1,
+        "max": 15,
+        "step": 1,
+        "defaultValue": 3,
+        "description": "How long it keeps watching the pointer after it stops."
+      },
+      {
+        "key": "sleepMinutes",
+        "type": "integer",
+        "label": "Falls asleep after (minutes)",
+        "min": 0,
+        "max": 60,
+        "step": 1,
+        "defaultValue": 5,
+        "description": "Without the mouse or keyboard being used. 0 means never."
+      },
+      {
+        "key": "music",
+        "type": "boolean",
+        "label": "Dance to music",
+        "defaultValue": true,
+        "description": "Sways while a media player plays a track."
+      }
+    ]
   }
 }
