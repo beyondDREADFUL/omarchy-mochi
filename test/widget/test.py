@@ -169,6 +169,8 @@ def settings(s):
     wrong = [b for b in bad if got(dict.fromkeys(("personality", "size", "colorful", "attentionSeconds", "sleepMinutes", "music"), b)) != base]
     check("settings: junk is the default", not wrong, wrong)
     check("settings: true is no number, 1 no flag", got(dict(attentionSeconds=True, sleepMinutes=False, music=1, colorful=0)) == base)
+    got(dict(smooth="true")); time.sleep(.1); on = c.sent()[-3:]; got({}); time.sleep(.1)
+    check("settings: smooth is sent, and taken back", "smooth 1" in on and c.sent()[-1] == "smooth 0", (on, c.sent()[-2:]))
     got({}); w0 = c.js("return w.implicitWidth"); got(dict(size="large")); time.sleep(.1)
     check("size: a large face widens the slot by 3 and is sent", c.js("return w.implicitWidth") == w0 + 3 and "size 21" in c.sent(), c.sent()[-4:])
     check("size: capped by a thin bar, back on a thick one", c.js("bar.barSize = 20; var a = w.faceSize; bar.barSize = 8; var b = w.faceSize; bar.barSize = 26; return [a, b, w.faceSize]") == [16, 14, 21])

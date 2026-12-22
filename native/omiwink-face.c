@@ -82,6 +82,7 @@ enum { BLINK_SHUT_MS = 112, BLINK_ALL_MS = 352, BLINK_OPEN_SPEED = 36 };
 
 // `off` is the distance still to go, so 0 is settled.
 static struct { double to, off, vel, speed; bool run; } ch[ALL];
+static double aimed_at;  // when a target last changed
 static double clock_ms, blink_at;  // when the springs were last moved, the blink's next turn
 static int blink_loops;
 static double px_per_unit = 1;     // device pixels per 1/18 face
@@ -107,6 +108,7 @@ static void aim_at(int i, double to, double speed) {
   to = clamp(to, KIND[i].lo, KIND[i].hi);
   if (ch[i].to == to) return;
   ch[i].off += ch[i].to - to;
+  aimed_at = clock_ms;
   ch[i].to = to;
   ch[i].run = true;
   // Arriving fast at a target that is near would run past it. Where that is
@@ -117,7 +119,7 @@ static void aim_at(int i, double to, double speed) {
 }
 static void aim(int i, double to) { aim_at(i, to, KIND[i].speed); }
 
-static bool animating(void) {
+static inline bool animating(void) {
   for (int i = 0; i < ALL; i++) if (ch[i].run) return true;
   return blink_at > 0;
 }
@@ -168,16 +170,36 @@ static void snap(void) {
   for (int i = 0; i < ALL; i++) { ch[i].off = ch[i].vel = 0; ch[i].run = false; }
 }
 
-static double drawn[ALL];
+// ------------------------------------------------------------ what to show
+//
+// Hyprland redraws the screen for every update, however small, and that costs
+// it 2 ms: far more than all the rest here. Nothing gets around it, so few
+// updates is what counts. Like a sprite, the face goes from pose to pose. A
+// large move gets a drawing in between, a small one does not need it.
+typedef struct {
+  double gap;   // ms, at least this long between two updates
+  double jump;  // px, moves up to here are made at once
+  double step;  // px, less than this is not worth an update
+  double rest;  // px, unless it is where things come to rest
+} Pace;
+#ifndef ALONE
+#define ALONE { 140, 5, 1.3, .6 }    // on its own or following, which is all day
+#define PLAYING { 90, 2.6, .8, .3 }  // reacting to someone, which is worth more
+#endif
+static const Pace alone = ALONE, playing = PLAYING, fluid = { 16, .3, .32, .1 };
+static bool want_smooth, tracking;
+static const Pace *pace(void) { return want_smooth ? &fluid : tracking ? &alone : &playing; }
+#define LEAD_MS 55  // a drawing in between shows where things are this much later
+enum { REST_MS = 220, LOOK_AHEAD_MS = 1500 };
 
-// How many device pixels the picture has moved since it was drawn, `ahead` ms
-// from now.
-static double visible_change(double ahead) {
+static double drawn[ALL], picture[ALL];
+static double last_draw = -1e9;
+
+// How many device pixels two pictures are apart.
+static double apart(const double *a, const double *b) {
   double d[ALL], most = 0;
   for (int i = 0; i < ALL; i++) {
-    double x = ch[i].off, v = ch[i].vel;
-    if (ch[i].run && ahead > 0) spring(&x, &v, ch[i].speed, KIND[i].zeta, ahead / 1e3);
-    d[i] = fabs(clamp(ch[i].to + x, KIND[i].lo, KIND[i].hi) - drawn[i]) * KIND[i].reach;
+    d[i] = fabs(a[i] - b[i]) * KIND[i].reach;
     if (i > SY) most = fmax(most, d[i]);
   }
   // These move the eyes together.
@@ -185,15 +207,25 @@ static double visible_change(double ahead) {
   return most * px_per_unit;
 }
 
-// Milliseconds until the next frame is worth drawing: STEP_PX of movement
-// each, so a hop gets every refresh and a slow drift only a few frames. A
-// frame costs the compositor ten times what it costs us.
-#define STEP_PX .32
-enum { LONGEST_MS = 200 };
-static double next_step(double refresh) {
-  double step = refresh * ceil(15 / refresh), dt = step;
-  while (dt < LONGEST_MS && visible_change(dt) < STEP_PX) dt += dt < 60 ? step : 2 * step;
-  return dt;
+// Whether an update `ahead` ms from now is worth it. Puts what it would show
+// in `picture`.
+static bool worth_drawing(double ahead) {
+  for (int i = 0; i < ALL; i++) picture[i] = clamp(ch[i].to, KIND[i].lo, KIND[i].hi);
+  double left = apart(picture, drawn);
+  if (left <= pace()->jump) return left >= pace()->step || (left >= pace()->rest && clock_ms + ahead - aimed_at >= REST_MS);
+  for (int i = 0; i < BLINK; i++) {
+    double x = ch[i].off, v = ch[i].vel;
+    if (ch[i].run) spring(&x, &v, ch[i].speed, KIND[i].zeta, (ahead + (want_smooth ? 0 : LEAD_MS)) / 1e3);
+    picture[i] = clamp(ch[i].to + x, KIND[i].lo, KIND[i].hi);
+  }
+  return apart(picture, drawn) >= pace()->step;
+}
+
+// Milliseconds until the next update, or INFINITY when nothing is left to show.
+static double next_update(double t) {
+  for (double dt = fmax(0, last_draw + pace()->gap - t); dt < LOOK_AHEAD_MS; dt += 16)
+    if (worth_drawing(dt)) return dt;
+  return INFINITY;
 }
 
 // --------------------------------------------------------------- drawing
@@ -404,9 +436,10 @@ static void feature(const Part *p, enum Feature kind, Spot at, double w, double 
   }
 }
 
+static bool use_picture;  // else where the springs are
 static void paint(uint32_t *px, int n, double scale, double cx, double cy) {
   double v[ALL];
-  for (int i = 0; i < ALL; i++) v[i] = value(i);
+  for (int i = 0; i < ALL; i++) v[i] = use_picture ? picture[i] : value(i);
   canvas = px; canvas_n = n; canvas_scale = scale; canvas_cx = cx; canvas_cy = cy;
   memset(px, 0, (size_t)n * n * 4);
 
@@ -626,14 +659,14 @@ static bool no_buffer(void) {
   return true;
 }
 
-static double last_draw = -1e9;
 static void draw(double t) {
   int n = (surface_size * scale120 + 60) / 120, b = 0;
   if (n != buf_n) make_buffers(n);
   while (b < BUFFERS && bufs[b].busy) b++;
   if (b == BUFFERS) { starved = dirty = true; return; }
   double unit = want_size / 18;
-  for (int i = 0; i < ALL; i++) drawn[i] = value(i);
+  memcpy(drawn, picture, sizeof drawn);
+  use_picture = true;
   paint(bufs[b].px, n, (double)n / surface_size * unit, (want_x - margin(want_x)) / unit, (want_y - margin(want_y)) / unit);
   bufs[b].busy = true;
   if (!frame && t - frame_asked > FRAME_CHECK_MS) {
@@ -756,7 +789,7 @@ static int gesture(double t, double x, double y, double fx, double fy) {
 // ---------------------------------------------------------------- cursor
 
 static struct sockaddr_un hypr = { .sun_family = AF_UNIX };
-static bool tracking, paused = true, moving, have_last;
+static bool paused = true, moving, have_last;
 static bool bored;
 static double perk_until, untracked_at = -1e9;
 static bool free_gaze = true;  // no pose is steering the eyes
@@ -812,7 +845,7 @@ static double poll_after(double t, double turned, double speed) {
   if (quiet > 0) return quiet > 3000 ? 200 : tracking || free_gaze ? clamp(quiet / 3, 50, 125) : 125;
   if (!tracking && !free_gaze) return 100;
   if (hand.turns && cursor_asked - hand.at[SHAKE_TURNS - 1] < 350) return 33;
-  return clamp(50 * .5 / fmax(turned, 1e-3), 33, speed > .3 ? 50 : 90);
+  return clamp(50 * .5 / fmax(turned, 1e-3), 40, speed > .3 ? 70 : 110);
 }
 
 static void heard_cursor(double t, double x, double y) {
@@ -923,6 +956,8 @@ static void command(char *line, double t) {
     p[0] = clamp(p[0], 14, 24);
     if (p[0] != want_size) place_changed = true;
     want_size = p[0];
+  } else if (IS("smooth")) {
+    if (numbers(rest, p, 1) == 1 && (p[0] == 0 || p[0] == 1)) want_smooth = p[0] == 1;
   } else if (IS("color")) {
     char s[4][16], more;
     Color c[4];
@@ -1021,14 +1056,8 @@ static double tick(double t) {
   if (!surface) snap();
   if (configured && !stalled(t) && !starved) {
     advance(t);
-    double moved = visible_change(0);
-    // The end of a movement is always drawn, but when that hardly shows it
-    // can wait: the pointer may well move the target again.
-    bool rest = !animating();
-    if (dirty || moved >= STEP_PX * .6 || (rest && moved > 0 && t - last_draw >= LONGEST_MS - soon)) { draw(t); moved = 0; }
-    double next = INFINITY;
-    if (!rest) next = t + next_step(refresh_ms);
-    else if (moved > 0) next = last_draw + LONGEST_MS;
+    if (worth_drawing(0) ? t - last_draw >= pace()->gap - soon || dirty : dirty) draw(t);
+    double next = t + next_update(t);
     if (blink_at > 0) next = fmin(next, fmax(blink_at, t + refresh_ms));
     if (next < INFINITY && !starved) wake = fmin(wake, on_grid(next));
   }

@@ -48,14 +48,26 @@ omarchy bar set beyond.mochi personality calm
 | `attentionSeconds` | 1 to 15 | 3 |
 | `sleepMinutes` | 0 to 60, 0 is never | 5 |
 | `music` | `true`, `false` | `true` |
+| `smooth` | `true`, `false` | `false` |
 
 It follows Omarchy's reduced motion setting.
 
 ## How it works
 
-A Qt Quick animation redraws its whole window for every frame, however small it is. So QML only decides what the face does, and `native/omiwink-face` draws it on a 28 by 28 surface of its own. It reads the pointer's position from Hyprland's local socket, less often when little is happening, and draws only when something has visibly moved. If it crashes it is started again.
+A Qt Quick animation redraws its whole window for every frame, however small it is. So QML only decides what the face does, and `native/omiwink-face` draws it on a 28 by 28 surface of its own. If that crashes it is started again.
 
-On one laptop, following a moving pointer took 0.14% of a CPU core against 4.19% for OmiWink 1.2.0, and 0.10% against 1.02% with the pointer still. That is the plugin's own use, from runs of 12 and 30 seconds. It leaves out what Hyprland spends on showing the frames.
+Most of the cost is not in the plugin, though. Every update of the screen, even of a single pixel, takes Hyprland 2 to 3 ms. So the face moves like a sprite: from pose to pose, with a drawing in between for the large moves, and nothing for changes too small to see. Set `smooth` to `true` to have every movement drawn in full.
+
+Measured on one laptop (i7-1185G7, Hyprland 0.57, 60 Hz), in percent of one CPU core:
+
+| | OmiWink 1.2.0 | Mochi |
+|---|---|---|
+| Pointer moving: plugin | 8.2% | 0.3% |
+| Pointer moving: added to Hyprland | 15.6% | 0.7% (±0.9) |
+| At rest: screen updates per second | 12.0 | 0.65 |
+| Memory of the helper process | 6.3 MB | 0.3 MB |
+
+The first two are medians of seven interleaved rounds of 2.2 seconds against the same desktop without a face, the updates were counted over 150 seconds.
 
 Nothing is sent over the network and no pointer history is kept. How fond it is of you is stored in `~/.local/state/omarchy/mochi.json`.
 

@@ -61,6 +61,8 @@ BarWidget {
   readonly property int attentionSeconds: whole("attentionSeconds", 1, 15, 3)
   readonly property int sleepMinutes: whole("sleepMinutes", 0, 60, 5)
   readonly property bool musicWanted: flag("music", true)
+  // Every movement drawn in full. Costs the compositor several times as much.
+  readonly property bool smooth: flag("smooth", false)
   // Leaves 2 px of bar on each side, for the hops. 14 is the helper's least.
   readonly property int faceSize: Math.max(14, Math.min(
     ({ small: 16, normal: 18, large: 21 })[root.sizeName], root.barSize - 4))
@@ -181,6 +183,7 @@ BarWidget {
     root.sync("color", "color " + [root.faceColor, root.eyeColor, root.accentColor, root.heartColor].join(" "))
   }
   function syncSize() { root.sync("size", "size " + root.faceSize) }
+  function syncSmooth() { if (root.smooth || root.sent.smooth) root.sync("smooth", "smooth " + (root.smooth ? 1 : 0)) }
   function syncPause() { root.sync("pause", displayIdle.isIdle ? "pause" : "resume") }
   function syncTracking() {
     root.sync("track", "track " + (mascotMotion.active && !pointer.hovered && !mascotMotion.reacting ? 1 : 0))
@@ -202,6 +205,7 @@ BarWidget {
     root.findAncestors()
     root.syncSize()
     root.syncColors()
+    root.syncSmooth()
     root.send(root.poseLine(mascotMotion.currentPose() || {}))
     root.syncPause()
     root.syncTracking()
@@ -253,6 +257,7 @@ BarWidget {
   onEyeColorChanged: Qt.callLater(root.syncColors)
   onAccentColorChanged: Qt.callLater(root.syncColors)
   onHeartColorChanged: Qt.callLater(root.syncColors)
+  onSmoothChanged: syncSmooth()
   onFaceSizeChanged: { syncSize(); placeSoon() }
   onFaceVisibleChanged: syncPlace()
   onUnderFullscreenChanged: syncPlace()

@@ -187,7 +187,7 @@ Item {
         blink.start()
       }
     }
-    blinkAt = now() + 2800 + Math.floor(random() * 3400)
+    blinkAt = now() + 3600 + Math.floor(random() * 4400)
   }
 
   // --------------------------------------------------------- state machine
@@ -270,7 +270,7 @@ Item {
       return
     }
     due(justBored ? 2000 + Math.floor(random() * 3000)
-      : (4300 + Math.floor(random() * 5600)) * pace() * (stretch || 1))
+      : (6000 + Math.floor(random() * 7500)) * pace() * (stretch || 1))
     justBored = false
   }
 

@@ -318,6 +318,45 @@ def test_rest():
     check(f.end(), 'left at the end of stdin')
 
 
+def test_updates():
+    """Every update makes Hyprland redraw the screen, so they are counted here."""
+    f = Face(FACE)
+    f.say(PLACE, 'track 0')
+    f.until(lambda: f.wl.shown)
+    time.sleep(.5)
+    said = len(f.wl.frames_at)
+    updates = lambda: len(f.wl.frames_at) - said
+
+    def spent(most, least, what):
+        nonlocal said
+        n, said = updates(), len(f.wl.frames_at)
+        check(least <= n <= most, f'{what}: {n} updates')
+    f.say('blink 1')
+    time.sleep(.7)
+    spent(2, 2, 'a blink')
+    turns = [pose(tilt=15, sx=1, smile=1), pose(tilt=-15, sx=-1, smile=1)] * 3 + [pose()]
+    for p in turns:
+        f.say(p)
+        time.sleep(.3)
+    spent(16, 9, 'seven large moves for someone')
+    f.say('track 1', 'pause')
+    for p in turns:
+        f.say(p)
+        time.sleep(.3)
+    spent(13, 7, 'the same on its own')
+    f.say('resume')
+    f.cursor.move(lambda t: (800 + 600 * math.cos(2 * t), 500 + 300 * math.sin(2 * t)))
+    time.sleep(3)
+    spent(12, 4, '3 s of a circling pointer')
+    f.say('track 0', 'pause', 'smooth 1')
+    time.sleep(.5)
+    spent(4, 0, 'coming to rest')
+    f.say(pose(tilt=15, sx=1, gx=1))
+    time.sleep(.6)
+    spent(40, 6, 'a move with smooth on')
+    check(f.end(), 'left at the end of stdin')
+
+
 def test_asleep():
     f = Face(FACE)
     f.say(PLACE, pose())
@@ -370,10 +409,11 @@ def test_track():
     time.sleep(1.2)
     check(len(f.lines) == n, 'track 0: nothing is said')
     f.cursor.mute = True  # Hyprland hangs
-    f.say('track 1', pose(gx=-1), pose(gx=1))
     a = f.wl.commits
-    time.sleep(.4)
-    check(f.wl.commits > a + 3, 'keeps drawing when the cursor socket hangs')
+    for x in (-1, 1):
+        f.say('track 1', pose(gx=x))
+        time.sleep(.35)
+    check(f.wl.commits >= a + 2, 'keeps drawing when the cursor socket hangs')
     time.sleep(1)
     f.cursor.mute = False
     n = len(f.lines)
@@ -424,7 +464,7 @@ def test_loss():
     check(code == 1, 'leaves with an error when the compositor goes away')
 
 
-threads = [threading.Thread(target=t) for t in (test_start, test_rest, test_asleep, test_track, test_abuse, test_loss)]
+threads = [threading.Thread(target=t) for t in (test_start, test_rest, test_updates, test_asleep, test_track, test_abuse, test_loss)]
 for t in threads:
     t.start()
     if t is threads[1]:
