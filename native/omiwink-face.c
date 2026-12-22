@@ -173,7 +173,7 @@ static void snap(void) {
 // ------------------------------------------------------------ what to show
 //
 // Hyprland redraws the screen for every update, however small, and that costs
-// it 2 ms: far more than all the rest here. Nothing gets around it, so few
+// it 2 to 4 ms: far more than all the rest here. Nothing gets around it, so few
 // updates is what counts. Like a sprite, the face goes from pose to pose. A
 // large move gets a drawing in between, a small one does not need it.
 typedef struct {

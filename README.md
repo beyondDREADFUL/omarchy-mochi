@@ -56,7 +56,7 @@ It follows Omarchy's reduced motion setting.
 
 A Qt Quick animation redraws its whole window for every frame, however small it is. So QML only decides what the face does, and `native/omiwink-face` draws it on a 28 by 28 surface of its own. If that crashes it is started again.
 
-Most of the cost is not in the plugin, though. Every update of the screen, even of a single pixel, takes Hyprland 2 to 3 ms. So the face moves like a sprite: from pose to pose, with a drawing in between for the large moves, and nothing for changes too small to see. Set `smooth` to `true` to have every movement drawn in full.
+Most of the cost is not in the plugin, though. Every update of the screen, even of a single pixel, takes Hyprland 2 to 4 ms. So the face moves like a sprite: from pose to pose, with a drawing in between for the large moves, and nothing for changes too small to see. Set `smooth` to `true` to have every movement drawn in full.
 
 Measured on one laptop (i7-1185G7, Hyprland 0.57, 60 Hz), in percent of one CPU core:
 
@@ -67,7 +67,7 @@ Measured on one laptop (i7-1185G7, Hyprland 0.57, 60 Hz), in percent of one CPU 
 | At rest: screen updates per second | 12.0 | 0.65 |
 | Memory of the helper process | 6.3 MB | 0.3 MB |
 
-The first two are medians of seven interleaved rounds of 2.2 seconds against the same desktop without a face, the updates were counted over 150 seconds.
+The first two are medians of seven interleaved rounds of 2.2 seconds against the same desktop without a face, the updates were counted over 150 seconds. A reaction such as the party moves more: it adds about 3% to Hyprland for the three seconds it lasts.
 
 Nothing is sent over the network and no pointer history is kept. How fond it is of you is stored in `~/.local/state/omarchy/mochi.json`.
 
