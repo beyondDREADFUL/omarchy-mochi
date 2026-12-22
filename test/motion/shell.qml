@@ -495,7 +495,7 @@ ShellRoot {
     clean(h, "music")
 
     // Sways in short stretches with quiet between them.
-    h = fresh({musicPlaying: true, sleepMinutes: 0}); m = h.motion
+    h = fresh({musicPlaying: true, sleepMinutes: 0, userActive: true}); m = h.motion
     let sways = 0, others = 0, longest = 0, moving = 0, began = 0, was = ""
     const t = m.now()
     while (m.now() - t < 3600e3) {
@@ -577,10 +577,12 @@ ShellRoot {
       sweep()
       return result
     }
-    const calm = run({personality: "calm"}), normal = run({}), lively = run({personality: "lively"}), late = run({hourOverride: 1})
+    const here = o => run(Object.assign({userActive: true}, o))
+    const calm = here({personality: "calm"}), normal = here({}), lively = here({personality: "lively"}), late = here({hourOverride: 1}), away = run({})
     const line = r => r.perMinute.toFixed(1) + " clips/min, mood " + r.mood.toFixed(2) + ", " + r.poses.toFixed(1) + " poses/min"
     info("calm: " + line(calm)); info("normal: " + line(normal)); info("lively: " + line(lively)); info("night: " + line(late))
     check(calm.perMinute < normal.perMinute && normal.perMinute < lively.perMinute, "not livelier")
+    check(away.perMinute < 0.6 * normal.perMinute, "as busy with nobody there: " + away.perMinute)
     check(calm.mood < normal.mood - 0.03 && normal.mood < lively.mood - 0.03, "not other clips")
     check(late.perMinute < normal.perMinute && late.yawns > 1.5 * normal.yawns, "not sleepier: " + late.yawns + " " + normal.yawns)
     check(normal.missing.length === 0, "never seen: " + normal.missing.join())

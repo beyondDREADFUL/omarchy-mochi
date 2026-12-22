@@ -76,9 +76,9 @@ static const struct { double speed, zeta, lo, hi, reach; } KIND[ALL] = {
   [SPARK] = { 24, 1, 0, 1, 3 }, [BUBBLES] = { 17, 1, 0, 1, 3 },
   [BLUSH] = { 10, 1, 0, 1, 2 }, [HEART] = { 21, 1, 0, 1, 3 }, [ZZZ] = { 17, 1, 0, 1, 4 },
   [NOTE] = { 21, 1, 0, 1, 3 }, [BANG] = { 26, 1, 0, 1, 3 }, [MOUTH] = { 24, 1, 0, 1, 2 },
-  [BLINK] = { 58, 1, 0, 1, 3.5 },
+  [BLINK] = { 80, 1, 0, 1, 3.5 },
 };
-enum { BLINK_SHUT_MS = 112, BLINK_ALL_MS = 352, BLINK_OPEN_SPEED = 36 };
+enum { BLINK_SHUT_MS = 112, BLINK_ALL_MS = 352, BLINK_OPEN_SPEED = 46 };
 
 // `off` is the distance still to go, so 0 is settled.
 static struct { double to, off, vel, speed; bool run; } ch[ALL];
@@ -173,9 +173,10 @@ static void snap(void) {
 // ------------------------------------------------------------ what to show
 //
 // Hyprland redraws the screen for every update, however small, and that costs
-// it 2 to 4 ms: far more than all the rest here. Nothing gets around it, so few
-// updates is what counts. Like a sprite, the face goes from pose to pose. A
-// large move gets a drawing in between, a small one does not need it.
+// it 2 to 4 ms: far more than all the rest here. So there is one whenever the
+// picture has moved enough to see, and none for less. The sparing way is for
+// who wants fewer: from pose to pose like a sprite, where only a large move
+// gets a drawing in between.
 typedef struct {
   double gap;   // ms, at least this long between two updates
   double jump;  // px, moves up to here are made at once
@@ -186,8 +187,8 @@ typedef struct {
 #define ALONE { 140, 5, 1.3, .6 }    // on its own or following, which is all day
 #define PLAYING { 90, 2.6, .8, .3 }  // reacting to someone, which is worth more
 #endif
-static const Pace alone = ALONE, playing = PLAYING, fluid = { 16, .3, .32, .1 };
-static bool want_smooth, tracking;
+static const Pace alone = ALONE, playing = PLAYING, fluid = { 15, .25, .2, .12 };
+static bool want_smooth = true, tracking;
 static const Pace *pace(void) { return want_smooth ? &fluid : tracking ? &alone : &playing; }
 #define LEAD_MS 55  // a drawing in between shows where things are this much later
 enum { REST_MS = 220, LOOK_AHEAD_MS = 1500 };
@@ -213,7 +214,7 @@ static bool worth_drawing(double ahead) {
   for (int i = 0; i < ALL; i++) picture[i] = clamp(ch[i].to, KIND[i].lo, KIND[i].hi);
   double left = apart(picture, drawn);
   if (left <= pace()->jump) return left >= pace()->step || (left >= pace()->rest && clock_ms + ahead - aimed_at >= REST_MS);
-  for (int i = 0; i < BLINK; i++) {
+  for (int i = 0; i < (want_smooth ? ALL : BLINK); i++) {
     double x = ch[i].off, v = ch[i].vel;
     if (ch[i].run) spring(&x, &v, ch[i].speed, KIND[i].zeta, (ahead + (want_smooth ? 0 : LEAD_MS)) / 1e3);
     picture[i] = clamp(ch[i].to + x, KIND[i].lo, KIND[i].hi);
@@ -827,6 +828,9 @@ static void ask_cursor(double t) {
 // Points the eyes at the pointer: fully turned from LOOK_FULL pixels away,
 // less when it is closer, straight ahead with it on the face.
 enum { LOOK_FULL = 60 };
+#ifndef FOLLOW_SPEED
+#define FOLLOW_SPEED 17
+#endif
 static void look(void) {
   if (!have_last) return;
   double dx = last_x - output_x - want_x, dy = last_y - output_y - want_y;
@@ -834,8 +838,9 @@ static void look(void) {
   look_x = dx / r;
   look_y = dy / r;
   if (!free_gaze) return;
-  aim(GX, look_x);
-  aim(GY, look_y);
+  // Softer than a glance, so that one reading of the pointer runs into the next.
+  aim_at(GX, look_x, FOLLOW_SPEED);
+  aim_at(GY, look_y, FOLLOW_SPEED);
 }
 
 // How long the pointer can be left alone: long while it rests or the eyes
@@ -845,7 +850,7 @@ static double poll_after(double t, double turned, double speed) {
   if (quiet > 0) return quiet > 3000 ? 200 : tracking || free_gaze ? clamp(quiet / 3, 50, 125) : 125;
   if (!tracking && !free_gaze) return 100;
   if (hand.turns && cursor_asked - hand.at[SHAKE_TURNS - 1] < 350) return 33;
-  return clamp(50 * .5 / fmax(turned, 1e-3), 40, speed > .3 ? 70 : 110);
+  return clamp(50 * .5 / fmax(turned, 1e-3), 33, want_smooth ? 50 : speed > .3 ? 50 : 90);
 }
 
 static void heard_cursor(double t, double x, double y) {

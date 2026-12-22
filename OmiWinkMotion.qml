@@ -187,7 +187,7 @@ Item {
         blink.start()
       }
     }
-    blinkAt = now() + 3600 + Math.floor(random() * 4400)
+    blinkAt = now() + (3600 + Math.floor(random() * 4400)) * (unseen() ? 2 : 1)
   }
 
   // --------------------------------------------------------- state machine
@@ -270,7 +270,7 @@ Item {
       return
     }
     due(justBored ? 2000 + Math.floor(random() * 3000)
-      : (6000 + Math.floor(random() * 7500)) * pace() * (stretch || 1))
+      : (6000 + Math.floor(random() * 7500)) * (unseen() ? 2.5 : 1) * pace() * (stretch || 1))
     justBored = false
   }
 
@@ -311,6 +311,9 @@ Item {
   }
 
   // Longer pauses when calm.
+  // Nobody has touched anything for a while, so it keeps quieter.
+  function unseen() { return !userActive && now() - lastActivity > 120000 }
+
   function pace() {
     return (1.5 - mood()) * (personality === "calm" ? 1.4 : personality === "lively" ? 0.75 : 1)
   }

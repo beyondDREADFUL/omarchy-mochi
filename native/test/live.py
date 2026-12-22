@@ -331,29 +331,28 @@ def test_updates():
         nonlocal said
         n, said = updates(), len(f.wl.frames_at)
         check(least <= n <= most, f'{what}: {n} updates')
-    f.say('blink 1')
-    time.sleep(.7)
-    spent(2, 2, 'a blink')
     turns = [pose(tilt=15, sx=1, smile=1), pose(tilt=-15, sx=-1, smile=1)] * 3 + [pose()]
-    for p in turns:
-        f.say(p)
-        time.sleep(.3)
-    spent(16, 9, 'seven large moves for someone')
-    f.say('track 1', 'pause')
-    for p in turns:
-        f.say(p)
-        time.sleep(.3)
-    spent(13, 7, 'the same on its own')
-    f.say('resume')
-    f.cursor.move(lambda t: (800 + 600 * math.cos(2 * t), 500 + 300 * math.sin(2 * t)))
-    time.sleep(3)
-    spent(12, 4, '3 s of a circling pointer')
-    f.say('track 0', 'pause', 'smooth 1')
-    time.sleep(.5)
-    spent(4, 0, 'coming to rest')
-    f.say(pose(tilt=15, sx=1, gx=1))
-    time.sleep(.6)
-    spent(40, 6, 'a move with smooth on')
+
+    def show(blink, turning, circling):
+        f.say('track 0', 'pause', 'blink 1')
+        time.sleep(.7)
+        spent(*blink, 'a blink')
+        for p in turns:
+            f.say(p)
+            time.sleep(.3)
+        spent(*turning, 'seven large moves')
+        f.say('track 1', 'resume')
+        f.cursor.move(lambda t: (800 + 600 * math.cos(2 * t), 500 + 300 * math.sin(2 * t)))
+        time.sleep(3)
+        spent(*circling, '3 s of a circling pointer')
+        f.say('pause', 'track 0', pose())
+        time.sleep(.6)
+        spent(25, 0, 'coming to rest')
+        time.sleep(1)
+        spent(0, 0, 'at rest')
+    show((12, 6), (120, 60), (90, 30))
+    f.say('smooth 0')
+    show((2, 2), (16, 9), (15, 4))
     check(f.end(), 'left at the end of stdin')
 
 

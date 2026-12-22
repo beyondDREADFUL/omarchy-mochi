@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "beyond.mochi",
   "name": "Mochi",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "author": "beyondDREADFUL, based on OmiWink by Anugrah Vibi",
   "description": "A tiny face in the bar that watches your pointer. Pet it, feed it, or leave it alone and it falls asleep.",
   "kinds": [
@@ -24,7 +24,7 @@
       "attentionSeconds": 3,
       "sleepMinutes": 5,
       "music": true,
-      "smooth": false
+      "smooth": true
     },
     "schema": [
       {
@@ -88,8 +88,8 @@
         "key": "smooth",
         "type": "boolean",
         "label": "Smooth movement",
-        "defaultValue": false,
-        "description": "Draws every movement in full instead of pose to pose. Makes the compositor work several times as hard."
+        "defaultValue": true,
+        "description": "Off moves from pose to pose like a pixel character, which takes much less work to show."
       }
     ]
   }
