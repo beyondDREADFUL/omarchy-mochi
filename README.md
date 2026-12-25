@@ -121,6 +121,6 @@ test/widget/run.sh      # the bar widget
 
 ## Thanks
 
-Mochi is a fork of [OmiWink](https://github.com/anugrahvibi/OmiWink) by Anugrah Vibi, who made the face, its first 25 idle animations and its greetings. Mochi was made with help from Claude.
+Mochi is a fork of [OmiWink](https://github.com/anugrahvibi/OmiWink) by Anugrah Vibi, who made the face, its first 25 idle animations and its greetings.
 
 [MIT](LICENSE), as the original.
