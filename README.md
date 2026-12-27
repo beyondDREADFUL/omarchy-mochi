@@ -1,6 +1,6 @@
 ![Mochi, a round white face with a heart, beside smaller faces looking, startled, humming, winking and sleeping](preview.png)
 
-Mochi is a tiny face that lives in your [Omarchy](https://omarchy.org) bar. It watches your pointer, likes being petted, and falls asleep when you leave.
+There's a face in your [Omarchy](https://omarchy.org) bar. It watches your pointer, blushes when you pet it, and falls asleep when you leave.
 
 ![Six animated faces: one watches a moving pointer, one blushes while it is rubbed, one eats a treat, one has a party, one gets dizzy from clicks and one sleeps](images/reactions.gif)
 
@@ -8,16 +8,20 @@ Mochi is a tiny face that lives in your [Omarchy](https://omarchy.org) bar. It w
 
 ## Install
 
-You need Omarchy's Quattro shell. This adds Mochi, builds the small program that draws it, and restarts the bar:
+You need Omarchy's Quattro shell.
 
 ```sh
-sudo pacman -S --needed gcc pkgconf wayland wayland-protocols
 omarchy plugin add https://github.com/beyondDREADFUL/omarchy-mochi.git --enable
+```
+
+Then press **Finish setup** in the notification that pops up. That builds the small program that draws Mochi, on your own computer, in a few seconds. It needs no password.
+
+If you say no, Mochi falls back to OmiWink's way of drawing. That uses more CPU, needs Python 3, and has no hearts, notes or mouth. You can still build it later:
+
+```sh
 ~/.config/omarchy/plugins/beyond.mochi/native/build.sh
 omarchy restart shell
 ```
-
-If you skip the build, Mochi falls back to OmiWink's way of drawing. That uses more CPU, needs Python 3, and has no hearts, notes or mouth.
 
 ## Play with it
 

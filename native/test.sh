@@ -5,8 +5,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-xdg="$(pkg-config --variable=pkgdatadir wayland-protocols)/stable/xdg-shell/xdg-shell.xml"
-for x in wlr-layer-shell-unstable-v1.xml viewporter.xml fractional-scale-v1.xml "$xdg"; do
+for x in wlr-layer-shell-unstable-v1.xml viewporter.xml fractional-scale-v1.xml xdg-shell.xml; do
   n="$(basename "$x" .xml)"
   wayland-scanner client-header "$x" "$tmp/$n.h"
   wayland-scanner private-code "$x" "$tmp/$n.c"

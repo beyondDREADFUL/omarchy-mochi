@@ -116,6 +116,26 @@ BarWidget {
     root.useHelper = false
   }
 
+  // Missing or of another version: offer to build it. The script asks first.
+  property string setupPath: decodeURIComponent(
+    String(Qt.resolvedUrl("native/setup.sh")).replace(/^file:\/\//, ""))
+  property int setupDelayMs: 4000
+  function offerSetup(why) {
+    root.giveUp(why)
+    if (root.cursorReaderOwner && !setup.running) setupDelay.restart()
+  }
+  Timer { id: setupDelay; interval: root.setupDelayMs; onTriggered: setup.running = true }
+  Process {
+    id: setup
+    command: ["bash", root.setupPath]
+    stderr: SplitParser { onRead: function(line) { console.warn("mochi setup: " + line) } }
+    onExited: function(code) {
+      if (code !== 0) return
+      root.crashes = 0
+      root.useHelper = true
+    }
+  }
+
   function helperStopped() {
     var asked = root.helperStopping
     var started = root.helperStarted
@@ -130,7 +150,7 @@ BarWidget {
     }
     if (asked || !root.useHelper || !root.cursorReaderOwner) return
     // Quickshell reports a missing binary by dropping `running` alone.
-    if (!started) { root.giveUp("could not be started"); return }
+    if (!started) { root.offerSetup("could not be started"); return }
     if (root.crashes >= root.restartDelays.length) { root.giveUp("keeps stopping"); return }
     restart.interval = root.restartDelays[root.crashes]
     root.crashes += 1
@@ -220,7 +240,7 @@ BarWidget {
       var hello = line.match(/^ready(?: (\S+))?$/)
       if (!hello) return
       if (hello[1] === "2") root.helperIsReady()
-      else root.giveUp("speaks protocol " + (hello[1] || "1") + ", not 2")
+      else root.offerSetup("speaks protocol " + (hello[1] || "1") + ", not 2")
       return
     }
     if (!mascotMotion.active) return

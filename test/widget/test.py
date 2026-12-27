@@ -104,6 +104,11 @@ def startup(s):
     for name, why in (("old", "a helper of protocol 1"), ("v3", "a helper of protocol 3"), ("missing", "a missing binary"), ("noexec", "a binary that cannot run")):
         c = s[name]; ok = c.wait("w.useHelper", False); time.sleep(.5)
         check(f"fallback: {why}, tried once at most", ok and len(c.starts()) <= 1, c.starts())
+    c = s["setup"]
+    check("setup: a missing face is built after a yes, and takes over", c.wait("w.helperReady") and c.js("return w.useHelper") is True)
+    c = s["unset"]; c.wait("w.useHelper", False); time.sleep(.6)
+    check("setup: after a no the QML face stays, and it asks once", c.js("return w.useHelper") is False
+          and open(c.native + "/asked").read() == "asked\n")
     c = s["partial"]
     check("lines: `ready 2` in two pieces", c.wait("w.helperReady"))
     c.say("ready 2\nready 2\nready 3\nready\n")
@@ -170,7 +175,7 @@ def settings(s):
     check("settings: junk is the default", not wrong, wrong)
     check("settings: true is no number, 1 no flag", got(dict(attentionSeconds=True, sleepMinutes=False, music=1, colorful=0)) == base)
     got(dict(smooth="false")); time.sleep(.1); off = c.sent()[-3:]; got({}); time.sleep(.1)
-    check("settings: smooth is sent, and taken back", "smooth 0" in off and c.sent()[-1] == "smooth 1", (off, c.sent()[-2:]))
+    check("settings: smooth is sent, and taken back", "smooth 0" in off and [l for l in c.sent() if l.startswith("smooth")][-1] == "smooth 1", (off, c.sent()[-2:]))   # pause, resume or place may follow at any moment
     got({}); w0 = c.js("return w.implicitWidth"); got(dict(size="large")); time.sleep(.1)
     check("size: a large face widens the slot by 3 and is sent", c.js("return w.implicitWidth") == w0 + 3 and "size 21" in c.sent(), c.sent()[-4:])
     check("size: capped by a thin bar, back on a thick one", c.js("bar.barSize = 20; var a = w.faceSize; bar.barSize = 8; var b = w.faceSize; bar.barSize = 26; return [a, b, w.faceSize]") == [16, 14, 21])
@@ -305,7 +310,9 @@ def main():
     started, shells, threads = time.time(), [], []
     screens = [m["name"] for m in json.loads(subprocess.run(["hyprctl", "monitors", "-j"], capture_output=True, text=True).stdout)]
     bond = dict(bondSaveMs=800)
-    first = [Case("start"), Case("old", files={"hello": "ready\n"}), Case("v3", files={"hello": "ready 3\n"}), Case("missing", helper=False), Case("noexec", helper="noexec"),
+    first = [Case("start"), Case("old", files={"hello": "ready\n"}), Case("v3", files={"hello": "ready 3\n"}), Case("missing", helper=False),
+        Case("setup", helper=False, props=dict(setupDelayMs=100), files={"setup.sh": f'cd "$(dirname "$0")"; cp "{HERE}/stub-helper.py" omiwink-face; chmod +x omiwink-face\n'}),
+        Case("unset", helper=False, props=dict(setupDelayMs=100), files={"setup.sh": 'cd "$(dirname "$0")"; echo asked >> asked; exit 1\n'}), Case("noexec", helper="noexec"),
              Case("partial", props=FAST, files={"hello": "rea|dy 2\n"}), Case("fragment", props=FAST, files={"hello": "ready", "die": "0", "once": "1"})]
     second = [Case("silent", props={**FAST, "handshakeMs": 300}, files={"hello": ""}), Case("dying", props=FAST, files={"hello": "", "die": "0"}),
               Case("healthy", props={**FAST, "healthyMs": 400}), Case("state", props=FAST), Case("owner", props=FAST, files={"linger": ".4"}), Case("real")]
