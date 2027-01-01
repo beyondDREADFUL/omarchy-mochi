@@ -2,6 +2,8 @@
 
 There's a face in your [Omarchy](https://omarchy.org) bar. It watches your pointer, blushes when you pet it, and falls asleep when you leave.
 
+Use T3 Code? [Daifuku](https://github.com/beyondDREADFUL/omarchy-daifuku) is the same face with your coding agents in a ring around it.
+
 ![Six animated faces: one watches a moving pointer, one blushes while it is rubbed, one eats a treat, one has a party, one gets dizzy from clicks and one sleeps](images/reactions.gif)
 
 *Drawn much larger than in the bar, where it is 18 pixels wide.*
@@ -16,12 +18,17 @@ omarchy plugin add https://github.com/beyondDREADFUL/omarchy-mochi.git --enable
 
 Then press **Finish setup** in the notification that pops up. That builds the small program that draws Mochi, on your own computer, in a few seconds. It needs no password.
 
-If you say no, Mochi falls back to OmiWink's way of drawing. That uses more CPU, needs Python 3, and has no hearts, notes or mouth. You can still build it later:
+<details>
+<summary>If you say no</summary>
+
+Mochi falls back to OmiWink's way of drawing. That uses more CPU, needs Python 3, and has no hearts, notes or mouth. You can still build it later:
 
 ```sh
 ~/.config/omarchy/plugins/beyond.mochi/native/build.sh
 omarchy restart shell
 ```
+
+</details>
 
 ## Play with it
 
@@ -65,7 +72,25 @@ omarchy bar set beyond.mochi sleepMinutes 10
 
 Mochi also follows Omarchy's reduced motion setting.
 
+## Update or remove
+
+Build it again after every update:
+
+```sh
+omarchy plugin update beyond.mochi
+~/.config/omarchy/plugins/beyond.mochi/native/build.sh
+omarchy restart shell
+```
+
+To remove it:
+
+```sh
+omarchy plugin remove beyond.mochi
+```
+
 ## What it costs
+
+About a quarter of the CPU of the plugin it grew from while the pointer moves, and none behind a fullscreen window.
 
 Measured on a laptop with an i7-1185G7, Hyprland 0.57 and 60 Hz screens. CPU is in percent of one core.
 
@@ -79,7 +104,6 @@ Measured on a laptop with an i7-1185G7, Hyprland 0.57 and 60 Hz screens. CPU is 
 
 For scale, a 1080p live wallpaper on the same laptop took about 20% at 30 fps and 33% at 60 fps, also counting Hyprland.
 
-- Behind a fullscreen window Mochi is taken off the screen and uses no CPU.
 - When nobody has touched the computer for two minutes, it moves less.
 - With `smooth` set to `false` it takes about 1% while the pointer moves.
 
@@ -99,29 +123,16 @@ Every screen update costs Hyprland 2 to 4 ms on that laptop, even if a single pi
 
 Nothing is sent over the network and no pointer history is kept. How fond it is of you is stored in `~/.local/state/omarchy/mochi.json`.
 
-## Update or remove
-
-Build it again after every update:
-
-```sh
-omarchy plugin update beyond.mochi
-~/.config/omarchy/plugins/beyond.mochi/native/build.sh
-omarchy restart shell
-```
-
-To remove it:
-
-```sh
-omarchy plugin remove beyond.mochi
-```
-
-## Tests
+<details>
+<summary>Running the tests</summary>
 
 ```sh
 native/test.sh          # the C program, against a made-up compositor
 test/motion/run.sh      # the behavior, on a fake clock
 test/widget/run.sh      # the bar widget
 ```
+
+</details>
 
 ## Thanks
 
