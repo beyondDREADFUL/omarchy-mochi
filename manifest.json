@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "beyond.mochi",
   "name": "Mochi",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "license": "MIT",
   "author": "beyondDREADFUL, based on OmiWink by Anugrah Vibi",
   "description": "There's a face in your bar. It watches your pointer, blushes when you pet it, and falls asleep when you leave.",
