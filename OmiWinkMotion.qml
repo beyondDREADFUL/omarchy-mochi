@@ -66,7 +66,11 @@ Item {
   property real sleptAt: 0
   onUserActiveChanged: {
     lastActivity = now()
-    if (active && userActive && asleep) wakeUp()
+    if (!active || !userActive) return
+    if (asleep) wakeUp()
+    // Typing, say: wide awake at once, without a look at the pointer.
+    else if (falling || doing === "yawn" || doing === "nodoff") { falling = false; settle() }
+    else if (resting && (last.lids || 0) > (restPose().lids || 0)) { pose(restPose()); arm() }
   }
   property real lastMove: 0
   property real perkUntil: 0
@@ -143,6 +147,7 @@ Item {
   property int spot: 0
   function restPose() {
     const p = !interested && night() ? {lids: 0.22} : {}
+    if (!interested && drowsy() > 0) p.lids = Math.max(p.lids || 0, 0.28 + 0.34 * drowsy())
     if (interested) return p
     return Object.assign(p, {x: spots[spot][0], y: spots[spot][1], turn: 4 * spots[spot][0], slow: 1.6})
   }
@@ -156,6 +161,18 @@ Item {
     pose(restPose())
     wanderAt = now() + (3000 + Math.floor(random() * 3000)) * (unseen() ? 2 : 1)
   }
+
+  // How near sleep it is, 0 to 1: the lids sink over the last half of the wait,
+  // half a minute at most.
+  function sleepLimit() { return sleepMinutes * 60000 * (night() ? 0.5 : 1) }
+  function drowsy() {
+    const limit = sleepLimit()
+    if (!(limit > 0) || userActive) return 0
+    const span = Math.min(30000, limit / 2)
+    return Math.max(0, Math.min(1, (now() - lastActivity - limit + span) / span))
+  }
+  // It yawned already, so it only nods off.
+  property bool yawned: false
 
   // ------------------------------------------------------------ scheduling
 
@@ -692,9 +709,17 @@ Item {
   // Not repeated soon.
   property var recent: []
   function improvise() {
-    const limit = sleepMinutes * 60000 * (night() ? 0.5 : 1)
+    const limit = sleepLimit()
     if (userActive || lastActivity > now()) lastActivity = now()
     if (limit > 0 && now() - lastActivity >= limit) { fallAsleep(); return }
+    if (drowsy() > 0) {
+      if (!yawned) {
+        yawned = true
+        enter("idle", "yawn", yawnClip().concat([{lids:0.3, ms:280}]))
+      } else enter("idle", "nodoff", nodOffClip())
+      return
+    }
+    yawned = false
     if (musicPlaying) {
       const news = musicNews && now() - musicNews < 30000
       musicNews = 0
@@ -723,8 +748,9 @@ Item {
 
   function fallAsleep() {
     sleptAt = now()
-    enter("idle", "sleep", yawnClip().concat([{lids:0.5, y:0.4, lift:0.4, ms:520}, {lids:0.25, ms:300},
+    enter("idle", "sleep", (yawned ? [] : yawnClip()).concat([{lids:0.5, y:0.4, lift:0.4, ms:520}, {lids:0.25, ms:300},
       {lids:0.8, y:0.5, turn:-5, lift:0.8, ms:600}]))
+    yawned = false
     falling = true
   }
 
@@ -743,7 +769,7 @@ Item {
 
   readonly property var clickNames: ["hop", "giggle", "startle", "cheeky"]
   readonly property var reactionNames: ["greet", "poke"].concat(clickNames, ["jolt", "dizzy", "pet", "treat",
-    "full", "party", "scrollUp", "scrollDown", "shake", "rush", "content", "music", "sway", "sleep", "wake"])
+    "full", "party", "scrollUp", "scrollDown", "shake", "rush", "content", "music", "sway", "sleep", "nodoff", "wake"])
   // Also accepted by react().
   readonly property var idleNames: repertoire(1).map(c => c.name)
 
@@ -776,7 +802,7 @@ Item {
     }
     // The rest gives way to a moving pointer, and has to take its eyes off it.
     const idle = repertoire(random() < 0.5 ? -1 : 1).find(c => c.name === name)
-    if (reacting || moving || !(idle || name === "sleep" || name === "music" || name === "sway")) return false
+    if (reacting || moving || !(idle || name === "sleep" || name === "music" || name === "sway" || name === "nodoff")) return false
     if (idle && mode === "music") return false
     if (name === "sleep" && asleep) return true
     if (name !== "sleep") touch(false)
@@ -786,6 +812,7 @@ Item {
     }
     mode = "idle"
     if (name === "sleep") fallAsleep()
+    else if (name === "nodoff") enter("idle", name, nodOffClip())
     else if (name === "music") enter("music", name, musicClip())
     else if (name === "sway") enter("music", name, swayClips()[0])
     else enter("idle", name, idle.clip)
@@ -965,6 +992,12 @@ Item {
 
   function drowsyMusicClip() {
     return [-6, -12, -6].map(turn => Object.assign({}, sleepPose, {turn: turn, note:1, ms:640})).concat([sleepPose])
+  }
+
+  // The head sinks, and it catches itself.
+  function nodOffClip() {
+    return [{lids:0.7, y:0.5, turn:-4, lift:0.6, slow:1.6, ms:900}, {lids:1, y:0.5, turn:-7, lift:1.1, slow:1.6, ms:900},
+      {look:0.3, lift:-0.5, x:0.5, ms:280}, {lids:0.35, x:0.5, y:0.3, ms:400}]
   }
 
   function yawnClip() {

@@ -38,7 +38,7 @@ omarchy restart shell
 | Shake the mouse | is rattled, then cross |
 | Race the pointer at it | jumps |
 | Play music | sways now and then, not to the beat |
-| Leave for a minute | falls asleep, sooner at night |
+| Leave for a minute | yawns, nods and falls asleep, sooner at night |
 
 Left alone, it looks around, never straight at you, and fidgets its way through 35 idle animations. The nicer you are to it, the fonder it gets of you.
 

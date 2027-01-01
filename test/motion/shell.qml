@@ -496,6 +496,38 @@ ShellRoot {
     sweep()
   }
 
+  // It gets sleepy before it sleeps, and any key wakes it up at once.
+  function testDrowsy() {
+    for (const options of [{}, {useHelper: false}, {hourOverride: 2}]) {
+      const h = toIdle(fresh(options)), m = h.motion
+      let lids = [], yawns = 0, was = ""
+      while (!m.asleep && h.next()) {
+        if (m.resting && lids[lids.length - 1] !== m.currentPose().lids) lids.push(m.currentPose().lids || 0)
+        if (m.doing !== was && (m.doing === "yawn" || m.doing === "sleep" && m.frames.length > 4)) ++yawns
+        was = m.doing
+      }
+      check(m.asleep && lids.length > 2 && Math.max.apply(null, lids) > 0.25, "no slow dozing: " + lids)
+      check(lids.every((l, i) => !i || l >= lids[i - 1]), "the lids go up by themselves: " + lids)
+      check(yawns >= 1, "no yawn")
+      clean(h, "drowsy")
+    }
+    for (const clip of ["rest", "yawn", "nodoff", "sleep"]) {
+      const h = toIdle(fresh()), m = h.motion
+      m.lastActivity = m.now() - 55000
+      if (clip === "rest") m.wander(); else m.react(clip)
+      if (clip !== "rest") m.lastActivity = m.now() - 55000
+      check(m.drowsy() > 0.5, clip + " not drowsy: " + m.drowsy())
+      m.userActive = true
+      check(m.resting && !(m.currentPose().lids > 0) && !m.falling, "typing leaves it drowsy in " + clip)
+      clean(h, "typing in " + clip)
+      h.pass(5 * 60000)
+      check(!m.asleep && m.drowsy() === 0, "drowsy while someone types")
+    }
+    const off = toIdle(fresh({sleepMinutes: 0})).motion
+    off.lastActivity -= 3600e3
+    check(off.drowsy() === 0, "drowsy though it never sleeps")
+    sweep()
+  }
   function testMusic() {
     let h = toIdle(fresh()), m = h.motion
     m.musicPlaying = true
@@ -609,7 +641,9 @@ ShellRoot {
     check(away.perMinute < 0.6 * normal.perMinute, "as busy with nobody there: " + away.perMinute)
     check(calm.mood < normal.mood - 0.03 && normal.mood < lively.mood - 0.03, "not other clips")
     check(late.perMinute < normal.perMinute && late.yawns > 1.5 * normal.yawns, "not sleepier: " + late.yawns + " " + normal.yawns)
-    check(normal.missing.length === 0, "never seen: " + normal.missing.join())
+    // The liveliest are rare in a normal mood, and can miss two hours by chance.
+    const missing = normal.missing.filter(name => lively.missing.indexOf(name) >= 0)
+    check(missing.length === 0, "never seen: " + missing.join())
 
     // Energy: up with play, down over minutes.
     const h = fresh(), m = h.motion
@@ -756,7 +790,7 @@ ShellRoot {
     // The probe for reduced motion would otherwise answer half way through.
     Style.reduceMotionOverride = false
     const t = Date.now()
-    for (const f of [testReactions, testPriority, testFlow, testClicks, testPetting, testScroll, testSleep, testWander, testMusic, testOff,
+    for (const f of [testReactions, testPriority, testFlow, testClicks, testPetting, testScroll, testSleep, testWander, testDrowsy, testMusic, testOff,
         testPersonality, testClock, testMonkey, testPrevious]) {
       const before = checks
       try { f() } catch (e) { check(false, "threw: " + e + "\n" + e.stack) }

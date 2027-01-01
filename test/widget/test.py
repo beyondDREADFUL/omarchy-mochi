@@ -223,7 +223,8 @@ def together(s):
         check(f"own motion, {name}: every input gives a reaction that ends", not dead, dead)
         check(f"own motion, {name}: settings arrive", c.js("w.settings = {personality:'lively', attentionSeconds:9, sleepMinutes:0}; return [m.personality, m.attentionSeconds, m.sleepMinutes]") == ["lively", 9, 0])
     c = s["whole"]; time.sleep(.1)
-    c.js("m.react('sleep')"); c.wait("m.asleep", limit=9); c.kill(); time.sleep(.2)
+    # Someone at this computer while it runs would keep it awake.
+    c.js("m.userActive = false; m.react('sleep')"); c.wait("m.asleep", limit=9); c.kill(); time.sleep(.2)
     now = c.sent(c.pid())
     check("own motion: a helper that dies in its sleep is told so", c.js("return m.asleep") is True and "bored" in now and now[2] == c.js("return w.poseLine(m.currentPose())"), now)
 
