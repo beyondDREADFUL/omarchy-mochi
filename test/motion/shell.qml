@@ -119,7 +119,7 @@ ShellRoot {
       check(!m.reacting && ["idle", "asleep"].indexOf(m.mode) >= 0, name + " leaves mode " + m.mode)
       check((name === "sleep") === m.asleep, name + " asleep " + m.asleep)
       const end = h.poses[h.poses.length - 1]
-      if (name !== "sleep") check(Object.keys(end).length === 0, name + " ends in " + JSON.stringify(end))
+      if (name !== "sleep") check(Math.abs(end.x) >= 0.4 && !end.lids && !end.smile, name + " ends in " + JSON.stringify(end))
       if (name !== "poke") {
         const look = JSON.stringify(h.poses)
         check(seen[look] === undefined, name + " looks like " + seen[look])
@@ -384,8 +384,8 @@ ShellRoot {
       return {h: h, m: m, minutes: m.asleep ? (m.now() - t) / 60000 : -1}
     }
     const day = slept({}, 1e7), late = slept({hourOverride: 2}, 1e7), never = slept({sleepMinutes: 0}, 3 * 3600e3)
-    check(day.minutes > 5 && day.minutes < 5.8, "asleep after " + day.minutes)
-    check(late.minutes > 2.5 && late.minutes < 3.4, "at night after " + late.minutes)
+    check(day.minutes > 1 && day.minutes < 1.8, "asleep after " + day.minutes)
+    check(late.minutes > 0.5 && late.minutes < 1.4, "at night after " + late.minutes)
     check(never.minutes < 0, "sleeps with 0")
     info("asleep after " + day.minutes.toFixed(1) + " min, at night " + late.minutes.toFixed(1))
 
@@ -393,7 +393,7 @@ ShellRoot {
     const h = day.h, m = day.m
     h.count = 0
     h.blinks = 0
-    let wakeups = 0, bursts = 0, shortest = 1e9, longest = 0, still = m.now()
+    let drowses = 0, wakeups = 0, bursts = 0, shortest = 1e9, longest = 0, still = m.now()
     const t = m.now()
     while (m.now() - t < 3600e3) {
       const quiet = m.doing === ""
@@ -404,11 +404,13 @@ ShellRoot {
         ++bursts
         shortest = Math.min(shortest, m.now() - still)
         longest = Math.max(longest, m.now() - still)
-        check(m.zzz === 1 && m.asleep, "a burst without z")
+        check((m.zzz === 1 || m.doing === "drowse") && m.asleep, "a burst without z")
+        if (m.doing === "drowse") ++drowses
       }
     }
     h.finish()
     check(shortest > 19000 && longest < 31000, "bursts " + shortest + " to " + longest)
+    check(drowses > bursts * 0.1 && drowses < bursts * 0.45, drowses + " sleepy looks in " + bursts)
     check(!h.blinks && !m.blinkAt, "blinks asleep")
     check(wakeups <= bursts * 3 + 3, wakeups + " wakeups for " + bursts + " bursts")
     check(m.lids === 1 && m.zzz === 0, "not a sleeping face")
@@ -468,6 +470,28 @@ ShellRoot {
     for (const [hour, dark] of [[22, false], [23, true], [0, true], [5, true], [6, false]]) {
       k.hourOverride = hour
       check(k.night() === dark, hour + " h")
+    }
+    sweep()
+  }
+
+  // At rest it looks at one thing after another, never straight ahead.
+  function testWander() {
+    for (const options of [{}, {useHelper: false}, {hourOverride: 2}]) {
+      const h = toIdle(fresh(Object.assign({sleepMinutes: options.busy ? 1 : 0}, options))), m = h.motion
+      let since = m.now(), was = "", longest = 0, spots = {}
+      const t = m.now()
+      while (m.now() - t < 1800e3 && h.next()) {
+        const p = m.currentPose(), at = p.x + " " + p.y
+        if (at !== was) { was = at; since = m.now() }
+        longest = Math.max(longest, m.now() - since)
+        if (!m.resting) continue
+        spots[at] = true
+        if (!check(Math.abs(p.x) >= 0.4, "stares: " + at)) break
+      }
+      check(Object.keys(spots).length === 6, "spots: " + Object.keys(spots).length)
+      check(longest < 12500, "one look for " + longest)
+      check(!m.asleep, "asleep")
+      clean(h, "wander")
     }
     sweep()
   }
@@ -732,7 +756,7 @@ ShellRoot {
     // The probe for reduced motion would otherwise answer half way through.
     Style.reduceMotionOverride = false
     const t = Date.now()
-    for (const f of [testReactions, testPriority, testFlow, testClicks, testPetting, testScroll, testSleep, testMusic, testOff,
+    for (const f of [testReactions, testPriority, testFlow, testClicks, testPetting, testScroll, testSleep, testWander, testMusic, testOff,
         testPersonality, testClock, testMonkey, testPrevious]) {
       const before = checks
       try { f() } catch (e) { check(false, "threw: " + e + "\n" + e.stack) }

@@ -38,9 +38,9 @@ omarchy restart shell
 | Shake the mouse | is rattled, then cross |
 | Race the pointer at it | jumps |
 | Play music | sways now and then, not to the beat |
-| Leave for 5 minutes | falls asleep, sooner at night |
+| Leave for a minute | falls asleep, sooner at night |
 
-Left alone, it fidgets its way through 35 idle animations. The nicer you are to it, the fonder it gets of you.
+Left alone, it looks around, never straight at you, and fidgets its way through 35 idle animations. The nicer you are to it, the fonder it gets of you.
 
 ## Settings
 
@@ -59,7 +59,7 @@ omarchy bar set beyond.mochi sleepMinutes 10
 | `size` | `small`, `normal`, `large` | `normal` | 16, 18 or 21 pixels |
 | `colorful` | `true`, `false` | `true` | Pink hearts and yellow notes, or your theme's own colors if it has any |
 | `attentionSeconds` | 1 to 15 | 3 | How long it keeps watching after the pointer stops |
-| `sleepMinutes` | 0 to 60 | 5 | 0 means it never sleeps |
+| `sleepMinutes` | 0 to 60 | 1 | 0 means it never sleeps |
 | `music` | `true`, `false` | `true` | Sway while music plays |
 | `smooth` | `true`, `false` | `true` | `false` moves from pose to pose, which is lighter |
 
@@ -86,7 +86,7 @@ For scale, a 1080p live wallpaper on the same laptop took about 20% at 30 fps an
 <details>
 <summary>How this was measured</summary>
 
-The CPU figures are medians of six interleaved rounds of 2 seconds, compared with the same desktop without a face. Screen updates were counted over 80 seconds. The wallpapers were two videos played with mpvpaper, medians of five rounds of 2.5 seconds.
+The CPU figures are medians of six interleaved rounds of 2 seconds, compared with the same desktop without a face. Screen updates were counted over 80 seconds, before Mochi looked around while resting, which adds some. The wallpapers were two videos played with mpvpaper, medians of five rounds of 2.5 seconds.
 
 </details>
 

@@ -23,7 +23,7 @@
       "size": "normal",
       "colorful": true,
       "attentionSeconds": 3,
-      "sleepMinutes": 5,
+      "sleepMinutes": 1,
       "music": true,
       "smooth": true
     },
@@ -75,7 +75,7 @@
         "min": 0,
         "max": 60,
         "step": 1,
-        "defaultValue": 5,
+        "defaultValue": 1,
         "description": "Without the mouse or keyboard being used. 0 means never."
       },
       {

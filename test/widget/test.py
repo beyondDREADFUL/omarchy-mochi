@@ -164,7 +164,7 @@ def slow_crashes(s):
 def settings(s):
     c = s["settings"]; c.wait("w.helperReady")
     def got(v): return c.js(f"w.settings = {json.dumps(v)}; return [m.personality, w.faceSize, w.colorful, m.attentionSeconds, m.sleepMinutes, w.musicWanted]")
-    base = ["normal", 18, True, 3, 5, True]
+    base = ["normal", 18, True, 3, 1, True]
     check("settings: none", got({}) == base, got({}))
     check("settings: all", got(dict(personality="calm", size="small", colorful=False, attentionSeconds=9, sleepMinutes=0, music=False)) == ["calm", 16, False, 9, 0, False])
     check("settings: as strings, the way `omarchy bar set` stores them",

@@ -12,7 +12,7 @@ Item {
   property bool useHelper: false
   property string personality: "normal"
   property real attentionSeconds: 3
-  property real sleepMinutes: 5
+  property real sleepMinutes: 1
   property bool musicPlaying: false
   property bool hovered: false
   property real bond: 0
@@ -41,8 +41,8 @@ Item {
   readonly property bool asleep: mode === "asleep"
   readonly property bool held: mode === "held"
   // Attention. While interested the eyes rest on the pointer. About three
-  // seconds after it stops interest fades, and they rest straight ahead until
-  // it moves again.
+  // seconds after it stops interest fades, and they wander from one thing beside
+  // it to the next until it moves again: resting straight ahead is a stare.
   property bool interested: true
   // The pointer is on its way; "still" or, without the helper, a pause ends it.
   property bool moving: false
@@ -57,6 +57,8 @@ Item {
   // Deadlines on the now() clock, 0 when there is none.
   property real dueAt: 0
   property real blinkAt: 0
+  // When resting eyes move on.
+  property real wanderAt: 0
 
   property real lastActivity: 0
   // Someone is at the computer, if only typing. Keeps it awake.
@@ -136,7 +138,24 @@ Item {
   function currentPose() { return last }
 
   // Late at night the lids hang a little, once nothing holds its attention.
-  function restPose() { return !interested && night() ? {lids: 0.22} : {} }
+  // The eyes are never straight ahead then.
+  readonly property var spots: [[-0.75, 0.35], [0.8, 0.1], [0.55, 0.65], [-0.85, -0.1], [-0.4, 0.75], [0.7, -0.45]]
+  property int spot: 0
+  function restPose() {
+    const p = !interested && night() ? {lids: 0.22} : {}
+    if (interested) return p
+    return Object.assign(p, {x: spots[spot][0], y: spots[spot][1], turn: 4 * spots[spot][0], slow: 1.6})
+  }
+  readonly property bool resting: active && mode === "idle" && doing === ""
+
+  // On to another spot, never the same one twice.
+  function wander() {
+    wanderAt = 0
+    if (!resting) return
+    spot = (spot + 1 + Math.floor(random() * (spots.length - 1))) % spots.length
+    pose(restPose())
+    wanderAt = now() + (3000 + Math.floor(random() * 3000)) * (unseen() ? 2 : 1)
+  }
 
   // ------------------------------------------------------------ scheduling
 
@@ -150,8 +169,9 @@ Item {
     // No wait is this long, so the wall clock was set back.
     if (dueAt > t + 90000) dueAt = t + 1000
     if (blinkAt > t + 90000) blinkAt = t + 1000
-    const next = dueAt && blinkAt ? Math.min(dueAt, blinkAt) : dueAt || blinkAt
-    if (!next) { clock.stop(); return }
+    if (wanderAt > t + 90000) wanderAt = t + 1000
+    const next = Math.min(dueAt || Infinity, blinkAt || Infinity, wanderAt || Infinity)
+    if (next === Infinity) { clock.stop(); return }
     clock.interval = Math.max(1, Math.ceil(next - t))
     clock.restart()
   }
@@ -164,6 +184,7 @@ Item {
       dueAt = 0
       advance()
     }
+    if (wanderAt && t >= wanderAt) wander()
     arm()
   }
   onClockOffsetChanged: pump()
@@ -205,6 +226,7 @@ Item {
     tail = null
     falling = false
     moving = false
+    wanderAt = 0
     if (m === "asleep") blinkAt = 0
     else if (!blinkAt) blinkAt = now() + 2800
     frames = clip
@@ -239,6 +261,7 @@ Item {
     tail = null
     falling = false
     moving = false
+    wanderAt = 0
     startled = false
     shareBond()
     if (toSleep) {
@@ -259,7 +282,8 @@ Item {
       scrolled(delta)
       return
     }
-    pose(restPose())
+    if (resting) wander()
+    else pose(restPose())
     rest(wasMusic ? 1.4 : 1)
   }
 
@@ -376,6 +400,7 @@ Item {
     falling = false
     mode = "follow"
     moving = true
+    wanderAt = 0
   }
 
   // Without the helper. dx, dy: from the face to the pointer.
@@ -705,6 +730,12 @@ Item {
 
   readonly property var sleepPose: ({y:0.5, lids:1, turn:-9, lift:1.1, ms:400})
   function snore() {
+    // Now and then one sleepy look around instead.
+    if (random() < 0.25) {
+      const side = random() < 0.5 ? -1 : 1
+      enter("asleep", "drowse", [{x:0.7*side, y:0.3, lids:0.4, turn:-5, lift:0.8, slow:1.6, ms:1100}, sleepPose])
+      return
+    }
     enter("asleep", "snore", [Object.assign({}, sleepPose, {zzz:1, stretch:0.5, ms:1500}), sleepPose])
   }
 
@@ -783,6 +814,7 @@ Item {
     } else {
       dueAt = 0
       blinkAt = 0
+      wanderAt = 0
       clock.stop()
       blink.stop()
       blinkProgress = 0
@@ -802,7 +834,7 @@ Item {
       // Drift off with a small sigh.
       [{x:0, slow:5, ms:620}, {lift:0.7, stretch:-0.5, lids:0.25, ms:380}],
       // Something over there is more interesting.
-      [{x:0.8*away, y:-0.15, turn:4*away, slow:1.6, ms:900}, {x:0, slow:2.5, ms:300}]
+      [{x:0.8*away, y:-0.15, turn:4*away, slow:1.6, ms:900}, {x:0.5*away, y:0.4, slow:2.5, ms:300}]
     ]
   }
 

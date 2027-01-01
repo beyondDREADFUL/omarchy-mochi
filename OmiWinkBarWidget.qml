@@ -59,7 +59,7 @@ BarWidget {
   readonly property string sizeName: choice("size", ["small", "normal", "large"], "normal")
   readonly property bool colorful: flag("colorful", true)
   readonly property int attentionSeconds: whole("attentionSeconds", 1, 15, 3)
-  readonly property int sleepMinutes: whole("sleepMinutes", 0, 60, 5)
+  readonly property int sleepMinutes: whole("sleepMinutes", 0, 60, 1)
   readonly property bool musicWanted: flag("music", true)
   // Off goes from pose to pose, which spares the compositor most of its work.
   readonly property bool smooth: flag("smooth", true)

@@ -70,9 +70,13 @@ QtObject {
     m.trackingStopped(x, y)
   }
 
+  function soonest() {
+    const at = Math.min(m.dueAt || Infinity, m.blinkAt || Infinity, m.wanderAt || Infinity)
+    return at === Infinity ? 0 : at
+  }
   // To the next thing it planned. False if there is none.
   function next() {
-    const at = m.dueAt && m.blinkAt ? Math.min(m.dueAt, m.blinkAt) : m.dueAt || m.blinkAt
+    const at = soonest()
     if (!at) return false
     m.clockOffset += Math.max(0, at - m.now()) + 0.5
     return true
@@ -81,7 +85,7 @@ QtObject {
   function pass(ms) {
     const end = m.now() + ms
     for (let i = 0; i < 100000; ++i) {
-      const at = m.dueAt && m.blinkAt ? Math.min(m.dueAt, m.blinkAt) : m.dueAt || m.blinkAt
+      const at = soonest()
       if (!at || at > end) break
       next()
     }
@@ -96,12 +100,13 @@ QtObject {
 
   // Why it could be stuck, or "".
   function stuck() {
-    if (!m.active) return m.dueAt || m.blinkAt || m.reacting || m.asleep ? "busy while off" : ""
+    if (!m.active) return m.dueAt || m.blinkAt || m.wanderAt || m.reacting || m.asleep ? "busy while off" : ""
     if (m.moving && m.useHelper) {
       if (!helperMoving) return "waits for a still that never comes"
     } else if (!m.dueAt) return "nothing planned in " + m.mode
     if (m.dueAt > m.now() + 90000) return "planned too far ahead"
     if (m.asleep !== !m.blinkAt) return "blinking and asleep disagree"
+    if (m.wanderAt && !m.resting) return "looks around during " + m.mode + "/" + m.doing
     if (m.asleep && m.interested) return "asleep and interested"
     if (m.useHelper && track && !m.interested && !m.asleep && !helperBored) return "the helper does not know it is bored"
     if (m.doing === "" && ["follow", "idle", "asleep"].indexOf(m.mode) < 0) return m.mode + " without a clip"
